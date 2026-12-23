@@ -7,7 +7,9 @@
 <title>ピッグマン</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -46,8 +48,13 @@ button {
   font-size: 15px;
 }
 
-#addButton { background: #ff9eb5; }
-#startButton { background: #ffd166; }
+#addButton {
+  background: #ff9eb5;
+}
+
+#startButton {
+  background: #ffd166;
+}
 
 #gameCanvas {
   display: block;
@@ -120,15 +127,24 @@ button {
   color: white;
 }
 
-.empty { color: #aaa; }
+.empty {
+  color: #aaa;
+}
+
+.legend {
+  font-size: 13px;
+  color: #ddd;
+  line-height: 1.8;
+}
 </style>
 </head>
 
 <body>
+
 <div class="container">
 
 <h1>🐷 ピッグマン 🐷</h1>
-<p>豚のピッグマンを操作して、迷路を冒険しよう！</p>
+<p>子豚を集めながら、人間の敵から逃げ切ろう！</p>
 
 <h2>🎮 ゲーム</h2>
 
@@ -152,6 +168,10 @@ button {
   <button data-dir="right">▶</button>
 </div>
 
+<p class="legend">
+  🐷 主人公　🐽 子豚　🍖 残飯　✨ 金色の子豚
+</p>
+
 <p id="message">言葉を入力してゲーム開始！</p>
 
 <hr>
@@ -167,15 +187,18 @@ button {
 </p>
 
 <ul id="todoList"></ul>
+
 </div>
 
 <script>
+
 /* =========================
    ToDoリスト
 ========================= */
 
 const taskInput = document.getElementById("taskInput");
 const todoList = document.getElementById("todoList");
+
 let tasks = [];
 
 try {
@@ -193,7 +216,11 @@ function addTask(text) {
   const value = text.trim();
   if (!value) return;
 
-  tasks.push({ text: value, done: false });
+  tasks.push({
+    text: value,
+    done: false
+  });
+
   saveTasks();
   renderTasks();
 }
@@ -235,6 +262,7 @@ function renderTasks() {
   });
 
   document.getElementById("total").textContent = tasks.length;
+
   document.getElementById("remaining").textContent =
     tasks.filter(task => !task.done).length;
 
@@ -288,9 +316,9 @@ const maze = [
 ];
 
 const directions = {
-  up: {x:0,y:-1},
-  down: {x:0,y:1},
-  left: {x:-1,y:0},
+  up:    {x:0,y:-1},
+  down:  {x:0,y:1},
+  left:  {x:-1,y:0},
   right: {x:1,y:0}
 };
 
@@ -310,7 +338,8 @@ function getTile(x,y) {
 
 function isWall(col,row) {
   return row<0 || row>=ROWS ||
-    col<0 || col>=COLS || maze[row][col]===1;
+    col<0 || col>=COLS ||
+    maze[row][col]===1;
 }
 
 function canEnter(col,row,dir) {
@@ -329,6 +358,7 @@ function distance(a,b) {
 let player;
 let enemies = [];
 let items = [];
+
 let score = 0;
 let timeLeft = 30;
 let gameRunning = false;
@@ -367,7 +397,7 @@ function createEnemy(spawn,index) {
     direction:{x:0,y:0},
     speed:1.25,
     radius:10,
-    color:["#ff7777","#a78bfa","#60a5fa","#fbbf24"][index],
+    color:["#4b83c5","#d65c5c","#8c67b5","#4baf83"][index],
     name:gameWord
   };
 }
@@ -377,6 +407,7 @@ function addEnemy() {
 
   const index = enemies.length;
   const spawn = enemySpawnPoints[index];
+
   if (!spawn) return;
 
   enemies.push(createEnemy(spawn,index));
@@ -401,6 +432,7 @@ function moveToward(character,target,speed) {
 
   character.x += dx/dist*speed;
   character.y += dy/dist*speed;
+
   return false;
 }
 
@@ -439,7 +471,9 @@ function updatePlayer() {
 }
 
 function findNextStep(start,goal) {
-  if (start.col===goal.col && start.row===goal.row) return null;
+  if (start.col===goal.col && start.row===goal.row) {
+    return null;
+  }
 
   const queue = [{
     col:start.col,
@@ -461,7 +495,9 @@ function findNextStep(start,goal) {
 
       const first = current.first || {x:dir.x,y:dir.y};
 
-      if (col===goal.col && row===goal.row) return first;
+      if (col===goal.col && row===goal.row) {
+        return first;
+      }
 
       visited.add(key);
       queue.push({col,row,first});
@@ -504,6 +540,7 @@ function updateEnemy(enemy) {
   }
 
   enemy.direction = next;
+
   enemy.target = tileCenter(
     tile.col+next.x,
     tile.row+next.y
@@ -514,47 +551,75 @@ function updateEnemy(enemy) {
 
 
 /* =========================
-   豚の描画
+   主人公：真上から見た豚
 ========================= */
 
-function drawPig(x,y,color,size=12) {
+function drawPlayerPig(x,y,dir) {
   ctx.save();
   ctx.translate(x,y);
 
-  ctx.fillStyle = color;
+  // 進行方向に合わせて回転
+  let angle = 0;
+
+  if (dir.x===1) angle = Math.PI/2;
+  if (dir.x===-1) angle = -Math.PI/2;
+  if (dir.y===-1) angle = 0;
+  if (dir.y===1) angle = Math.PI;
+
+  ctx.rotate(angle);
+
+  // しっぽ
+  ctx.strokeStyle = "#d77c91";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0,13,4,0,Math.PI*1.6);
+  ctx.stroke();
+
+  // 後ろ足
+  ctx.fillStyle = "#e98ca5";
+  ctx.beginPath();
+  ctx.ellipse(-7,8,3,5,0,0,Math.PI*2);
+  ctx.ellipse(7,8,3,5,0,0,Math.PI*2);
+  ctx.fill();
+
+  // 体
+  ctx.fillStyle = "#ff9eb5";
+  ctx.beginPath();
+  ctx.ellipse(0,0,11,14,0,0,Math.PI*2);
+  ctx.fill();
 
   // 耳
+  ctx.fillStyle = "#f17f9c";
   ctx.beginPath();
-  ctx.ellipse(-size*.65,-size*.65,size*.35,size*.55,-.5,0,Math.PI*2);
+  ctx.ellipse(-8,-9,4,6,-0.4,0,Math.PI*2);
+  ctx.ellipse(8,-9,4,6,0.4,0,Math.PI*2);
   ctx.fill();
 
+  // 耳の内側
+  ctx.fillStyle = "#ffc0d0";
   ctx.beginPath();
-  ctx.ellipse(size*.65,-size*.65,size*.35,size*.55,.5,0,Math.PI*2);
-  ctx.fill();
-
-  // 顔
-  ctx.beginPath();
-  ctx.arc(0,0,size,0,Math.PI*2);
+  ctx.ellipse(-8,-9,2,3,-0.4,0,Math.PI*2);
+  ctx.ellipse(8,-9,2,3,0.4,0,Math.PI*2);
   ctx.fill();
 
   // 鼻
-  ctx.fillStyle = "#ff9eae";
+  ctx.fillStyle = "#ff7395";
   ctx.beginPath();
-  ctx.ellipse(0,size*.25,size*.48,size*.32,0,0,Math.PI*2);
+  ctx.ellipse(0,-8,5,4,0,0,Math.PI*2);
   ctx.fill();
 
   // 鼻の穴
   ctx.fillStyle = "#8b4652";
   ctx.beginPath();
-  ctx.arc(-size*.17,size*.25,size*.07,0,Math.PI*2);
-  ctx.arc(size*.17,size*.25,size*.07,0,Math.PI*2);
+  ctx.arc(-2,-8,1,0,Math.PI*2);
+  ctx.arc(2,-8,1,0,Math.PI*2);
   ctx.fill();
 
   // 目
   ctx.fillStyle = "#222";
   ctx.beginPath();
-  ctx.arc(-size*.38,-size*.15,size*.09,0,Math.PI*2);
-  ctx.arc(size*.38,-size*.15,size*.09,0,Math.PI*2);
+  ctx.arc(-5,-3,1.5,0,Math.PI*2);
+  ctx.arc(5,-3,1.5,0,Math.PI*2);
   ctx.fill();
 
   ctx.restore();
@@ -562,7 +627,150 @@ function drawPig(x,y,color,size=12) {
 
 
 /* =========================
-   迷路とアイテム
+   敵：真上から見た人間
+========================= */
+
+function drawHuman(x,y,color) {
+  ctx.save();
+  ctx.translate(x,y);
+
+  // 足
+  ctx.fillStyle = "#303c58";
+  ctx.beginPath();
+  ctx.ellipse(-4,9,3,5,0,0,Math.PI*2);
+  ctx.ellipse(4,9,3,5,0,0,Math.PI*2);
+  ctx.fill();
+
+  // 体
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(-7,-2,14,13,4);
+  ctx.fill();
+
+  // 腕
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-6,0);
+  ctx.lineTo(-11,5);
+  ctx.moveTo(6,0);
+  ctx.lineTo(11,5);
+  ctx.stroke();
+
+  // 頭
+  ctx.fillStyle = "#f0c29b";
+  ctx.beginPath();
+  ctx.arc(0,-8,7,0,Math.PI*2);
+  ctx.fill();
+
+  // 髪
+  ctx.fillStyle = "#49372c";
+  ctx.beginPath();
+  ctx.arc(0,-10,7,Math.PI,Math.PI*2);
+  ctx.fill();
+
+  // 目
+  ctx.fillStyle = "#222";
+  ctx.beginPath();
+  ctx.arc(-2,-8,1,0,Math.PI*2);
+  ctx.arc(2,-8,1,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+
+/* =========================
+   アイテムの描画
+========================= */
+
+function drawPiglet(x,y) {
+  ctx.save();
+  ctx.translate(x,y);
+
+  // 体
+  ctx.fillStyle = "#ffc0cb";
+  ctx.beginPath();
+  ctx.ellipse(0,1,6,7,0,0,Math.PI*2);
+  ctx.fill();
+
+  // 耳
+  ctx.fillStyle = "#ff9eb5";
+  ctx.beginPath();
+  ctx.arc(-5,-5,3,0,Math.PI*2);
+  ctx.arc(5,-5,3,0,Math.PI*2);
+  ctx.fill();
+
+  // 鼻
+  ctx.fillStyle = "#f17f9c";
+  ctx.beginPath();
+  ctx.ellipse(0,-3,3,2,0,0,Math.PI*2);
+  ctx.fill();
+
+  // 目
+  ctx.fillStyle = "#222";
+  ctx.fillRect(-3,-6,1.5,1.5);
+  ctx.fillRect(2,-6,1.5,1.5);
+
+  ctx.restore();
+}
+
+function drawLeftovers(x,y) {
+  ctx.save();
+  ctx.translate(x,y);
+
+  // お皿
+  ctx.fillStyle = "#d9e4f5";
+  ctx.beginPath();
+  ctx.ellipse(0,2,10,7,0,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#91a6c7";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // 残飯
+  ctx.fillStyle = "#a77b45";
+  ctx.beginPath();
+  ctx.ellipse(-3,0,4,3,0,0,Math.PI*2);
+  ctx.ellipse(3,1,4,3,0,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle = "#6c9b4c";
+  ctx.beginPath();
+  ctx.arc(0,-2,2,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawGoldenPiglet(x,y) {
+  ctx.save();
+  ctx.translate(x,y);
+
+  ctx.shadowColor = "#ffe66d";
+  ctx.shadowBlur = 9;
+
+  ctx.fillStyle = "#ffd84d";
+  ctx.beginPath();
+  ctx.ellipse(0,1,7,8,0,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle = "#fff1a8";
+  ctx.beginPath();
+  ctx.ellipse(0,-3,4,3,0,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle = "#8a5c00";
+  ctx.fillRect(-3,-4,1.5,1.5);
+  ctx.fillRect(2,-4,1.5,1.5);
+
+  ctx.restore();
+}
+
+
+/* =========================
+   迷路の描画
 ========================= */
 
 function drawMaze() {
@@ -573,11 +781,21 @@ function drawMaze() {
         ctx.fillRect(col*TILE,row*TILE,TILE,TILE);
 
         ctx.strokeStyle = "#547bff";
-        ctx.strokeRect(col*TILE+2,row*TILE+2,TILE-4,TILE-4);
+        ctx.strokeRect(
+          col*TILE+2,
+          row*TILE+2,
+          TILE-4,
+          TILE-4
+        );
       }
     }
   }
 }
+
+
+/* =========================
+   アイテム配置
+========================= */
 
 function createItems() {
   items = [];
@@ -587,10 +805,15 @@ function createItems() {
       if (maze[row][col]!==0) continue;
       if (row===1 && col===1) continue;
 
-      let type = "dot";
+      let type = "piglet";
 
-      if ((row+col)%9===0) type = "candy";
-      if ((row+col)%17===0) type = "power";
+      if ((row+col)%5===0) {
+        type = "leftovers";
+      }
+
+      if ((row+col)%17===0) {
+        type = "golden";
+      }
 
       const center = tileCenter(col,row);
 
@@ -608,18 +831,17 @@ function drawItems() {
   items.forEach(item => {
     if (item.collected) return;
 
-    const settings = {
-      dot:{color:"#ffe7a3",size:3},
-      candy:{color:"#ff69b4",size:6},
-      power:{color:"#55e6ff",size:8}
-    };
+    if (item.type==="piglet") {
+      drawPiglet(item.x,item.y);
+    }
 
-    const setting = settings[item.type];
+    if (item.type==="leftovers") {
+      drawLeftovers(item.x,item.y);
+    }
 
-    ctx.fillStyle = setting.color;
-    ctx.beginPath();
-    ctx.arc(item.x,item.y,setting.size,0,Math.PI*2);
-    ctx.fill();
+    if (item.type==="golden") {
+      drawGoldenPiglet(item.x,item.y);
+    }
   });
 }
 
@@ -635,14 +857,16 @@ function collectItems() {
     if (distance(player,item)<15) {
       item.collected = true;
 
-      if (item.type==="dot") score += 10;
+      if (item.type==="piglet") {
+        score += 10;
+      }
 
-      if (item.type==="candy") {
+      if (item.type==="leftovers") {
         score += 50;
         player.speed = Math.min(player.speed+0.1,3);
       }
 
-      if (item.type==="power") {
+      if (item.type==="golden") {
         score += 100;
         powerUntil = Date.now()+6000;
       }
@@ -656,22 +880,25 @@ function collectItems() {
 ========================= */
 
 function checkCollision() {
-  enemies.forEach((enemy,index) => {
-    if (distance(player,enemy)>=18) return;
+  for (let i=0;i<enemies.length;i++) {
+    const enemy = enemies[i];
 
-    if (Date.now()<powerUntil) {
-      score += 200;
+    if (distance(player,enemy)<18) {
+      if (Date.now()<powerUntil) {
+        score += 200;
 
-      const spawn = enemySpawnPoints[index];
-      const center = tileCenter(spawn.col,spawn.row);
+        const spawn = enemySpawnPoints[i];
+        const center = tileCenter(spawn.col,spawn.row);
 
-      enemy.x = center.x;
-      enemy.y = center.y;
-      enemy.target = null;
-    } else {
-      endGame(false);
+        enemy.x = center.x;
+        enemy.y = center.y;
+        enemy.target = null;
+      } else {
+        endGame(false);
+        return;
+      }
     }
-  });
+  }
 }
 
 
@@ -718,11 +945,9 @@ function startGame() {
   requestAnimationFrame(gameLoop);
 }
 
-document.getElementById("startButton").addEventListener("click",startGame);
-
 
 /* =========================
-   操作
+   キーボード操作
 ========================= */
 
 function setDirection(name) {
@@ -786,7 +1011,7 @@ function endGame(won) {
 
 
 /* =========================
-   更新と描画
+   ゲーム更新
 ========================= */
 
 function updateGame() {
@@ -804,13 +1029,23 @@ function updateGame() {
 
   updateEnemyCount();
 
-  const elapsed = Math.floor((Date.now()-gameStartTime)/1000);
+  const elapsed = Math.floor(
+    (Date.now()-gameStartTime)/1000
+  );
+
   timeLeft = Math.max(0,30-elapsed);
 
   updateStatus();
 
-  if (timeLeft<=0) endGame(true);
+  if (timeLeft<=0) {
+    endGame(true);
+  }
 }
+
+
+/* =========================
+   ゲーム描画
+========================= */
 
 function drawGame() {
   ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -819,25 +1054,44 @@ function drawGame() {
   drawItems();
 
   if (player) {
-    drawPig(player.x,player.y,"#ff9eb5",12);
+    drawPlayerPig(
+      player.x,
+      player.y,
+      player.direction
+    );
   }
 
   enemies.forEach(enemy => {
-    drawPig(enemy.x,enemy.y,enemy.color,12);
+    drawHuman(enemy.x,enemy.y,enemy.color);
 
     ctx.fillStyle = "white";
     ctx.font = "10px Arial";
     ctx.textAlign = "center";
-    ctx.fillText(enemy.name,enemy.x,enemy.y-17);
+
+    ctx.fillText(
+      enemy.name,
+      enemy.x,
+      enemy.y-18
+    );
   });
 
   if (Date.now()<powerUntil) {
-    ctx.fillStyle = "#55e6ff";
+    ctx.fillStyle = "#ffe66d";
     ctx.font = "bold 13px Arial";
     ctx.textAlign = "center";
-    ctx.fillText("POWER UP!",canvas.width/2,15);
+
+    ctx.fillText(
+      "POWER UP!",
+      canvas.width/2,
+      15
+    );
   }
 }
+
+
+/* =========================
+   メインループ
+========================= */
 
 function gameLoop() {
   if (!gameRunning) return;
@@ -850,8 +1104,12 @@ function gameLoop() {
   }
 }
 
+document.getElementById("startButton")
+  .addEventListener("click",startGame);
+
 resetPlayer();
 drawGame();
+
 </script>
 </body>
 </html>
